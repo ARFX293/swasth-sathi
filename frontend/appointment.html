@@ -17,8 +17,7 @@
 <body data-page="appointment">
     <main id="main">
         <h2>Book a blood test</h2>
-        <div class="two">
-            <section class="panel"><b>Blood sample appointment</b>
+        <section class="panel booking-panel"><b>Blood sample appointment</b>
                 <p class="mu" style="margin:2px 0 0">Enter the patient details and choose a test and slot. Appointments must be booked at least 3 days ahead. Pay the fixed booking fee of <b>₹<span id="bookingFee">99</span></b> to confirm. Pay the test price separately after booking.</p>
                 <p class="note">The ₹99 booking fee is non-refundable if you cancel or miss your appointment. If we cancel or cannot provide the collection, you can choose a refund of the booking fee or a replacement slot. <a href="refund.html">Read the Refund &amp; Cancellation Policy</a>.</p>
                 <p id="paymentModeNotice" class="note" hidden></p>
@@ -41,13 +40,8 @@
                     <option>3:00 PM – 8:00 PM</option>
                 </select>
                 <div id="bookErr" class="err"></div><button class="btn block" id="payBtn">Book and pay ₹99</button>
-            </section>
-            <section class="panel"><b>My appointments</b>
-                <div id="list"></div>
-            </section>
-        </div>
+        </section>
     </main>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
     <script src="js/data.js"></script>

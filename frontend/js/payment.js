@@ -1,13 +1,11 @@
-// Opens Razorpay checkout
+// Redirects to a unique Razorpay Payment Link. Demo payments stay local-only.
 let paymentCfg = null;
-async function openPayment(order, onSuccess, onFail) {
+async function openPayment(payment, onDemo) {
   paymentCfg = paymentCfg || (await api('/config'));
-  if (paymentCfg.demo) return onSuccess({}); // demo mode: testing only
-  new Razorpay({
-    key: paymentCfg.razorpayKey, amount: order.amount, currency: 'INR',
-    order_id: order.orderId, name: 'SWASTH SATHI',
-    description: order.paymentType === 'booking_fee' ? 'Blood Test Booking Fee' : 'Blood Test Fee',
-    handler: onSuccess,
-    modal: { ondismiss: () => onFail && onFail(new Error('Payment was cancelled')) },
-  }).open();
+  if (paymentCfg.demo) {
+    if (onDemo) await onDemo({});
+    return;
+  }
+  if (!payment.checkoutUrl) throw new Error('Razorpay payment link nahi mila. History se dobara try karein.');
+  window.location.assign(payment.checkoutUrl);
 }

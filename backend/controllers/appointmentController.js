@@ -1,7 +1,7 @@
 const { pool } = require('../config/db');
 const { BOOKING_FEE_RUPEES } = require('../config/pricing');
 const { SLOTS, clean, isValidDate, isValidDateOfBirth } = require('../utils/validators');
-const { createOrder } = require('./paymentController');
+const { createPaymentLink, generateReferenceId, isDemo } = require('./paymentController');
 
 function paymentResponse(appointmentId, payment, paymentType) {
   return {
@@ -10,7 +10,31 @@ function paymentResponse(appointmentId, payment, paymentType) {
     paymentType,
     orderId: payment.order_id,
     amount: payment.amount * 100,
+    checkoutUrl: payment.payment_link_url,
+    demo: isDemo(),
   };
+}
+
+async function createLinkedPaymentRecord(appointmentId, paymentType, amount) {
+  const referenceId = generateReferenceId();
+  const payment = (await pool.query(
+    `INSERT INTO payments(appointment_id,payment_type,order_id,amount,reference_id,status)
+     VALUES($1,$2,$3,$4,$5,'creating')
+     RETURNING id,order_id,amount,reference_id,payment_type`,
+    [appointmentId, paymentType, `pending_${referenceId}`, amount, referenceId])).rows[0];
+
+  try {
+    const link = await createPaymentLink(amount, referenceId, paymentType);
+    return (await pool.query(
+      `UPDATE payments
+       SET order_id=$1,payment_link_url=$2,status='created'
+       WHERE id=$3
+       RETURNING id,order_id,amount,reference_id,payment_type,payment_link_url`,
+      [link.id, link.short_url || null, payment.id])).rows[0];
+  } catch (error) {
+    await pool.query("UPDATE payments SET status='failed' WHERE id=$1 AND status='creating'", [payment.id]);
+    throw error;
+  }
 }
 
 exports.list = async (req, res) => {
@@ -46,21 +70,19 @@ exports.create = async (req, res) => {
   const t = (await pool.query('SELECT * FROM tests WHERE id=$1 AND active=TRUE', [String(testId)])).rows[0];
   if (!t) return res.status(400).json({ error: 'Ye test available nahi hai' });
 
-  const order = await createOrder(BOOKING_FEE_RUPEES);
   const client = await pool.connect();
+  let appointmentId;
   try {
     await client.query('BEGIN');
     const a = await client.query(
       `INSERT INTO appointments(user_id,test_id,test_name,date_of_birth,gender,address,date,slot,amount,booking_fee)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
       [req.user.id, t.id, t.name, dateOfBirth, gender, address, date, slot, t.price, BOOKING_FEE_RUPEES]);
-    const payment = await client.query(
-      `INSERT INTO payments(appointment_id,payment_type,order_id,amount)
-       VALUES($1,'booking_fee',$2,$3) RETURNING id,order_id,amount`,
-      [a.rows[0].id, order.id, BOOKING_FEE_RUPEES]);
+    appointmentId = a.rows[0].id;
     await client.query('COMMIT');
-    res.status(201).json(paymentResponse(a.rows[0].id, payment.rows[0], 'booking_fee'));
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+  const payment = await createLinkedPaymentRecord(appointmentId, 'booking_fee', BOOKING_FEE_RUPEES);
+  res.status(201).json(paymentResponse(appointmentId, payment, 'booking_fee'));
 };
 
 exports.createPayment = async (req, res) => {
@@ -91,17 +113,13 @@ exports.createPayment = async (req, res) => {
     amount = appointment.amount;
   }
 
-  // Reuse a pending order after a cancelled checkout instead of creating duplicate charges.
+  // Reuse a pending link after a cancelled checkout instead of creating duplicate charges.
   const pending = (await pool.query(
-    `SELECT id,order_id,amount FROM payments
-     WHERE appointment_id=$1 AND payment_type=$2 AND status='created'
+    `SELECT id,order_id,amount,reference_id,payment_link_url FROM payments
+     WHERE appointment_id=$1 AND payment_type=$2 AND status='created' AND payment_link_url IS NOT NULL
      ORDER BY id DESC LIMIT 1`, [appointmentId, paymentType])).rows[0];
   if (pending) return res.json(paymentResponse(appointmentId, pending, paymentType));
 
-  const order = await createOrder(amount);
-  const payment = (await pool.query(
-    `INSERT INTO payments(appointment_id,payment_type,order_id,amount)
-     VALUES($1,$2,$3,$4) RETURNING id,order_id,amount`,
-    [appointmentId, paymentType, order.id, amount])).rows[0];
+  const payment = await createLinkedPaymentRecord(appointmentId, paymentType, amount);
   res.status(201).json(paymentResponse(appointmentId, payment, paymentType));
 };

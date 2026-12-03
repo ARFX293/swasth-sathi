@@ -1,4 +1,4 @@
-// Blood test booking + appointments list
+// Blood test booking
 
 // Fallback package contents (used only if the database `details` column is empty).
 // Keys must match the test ids in schema.sql.
@@ -104,47 +104,6 @@ async function init() {
   $('test').replaceChildren(...TESTS.map((t) => new Option(`${t.name} – ₹${t.price}`, t.id)));
   $('test').onchange = showInfo;
   showInfo();
-  loadList();
-}
-
-async function loadList() {
-  const rows = await api('/appointments'), box = $('list');
-  box.replaceChildren();
-  if (!rows.length) { box.innerHTML = '<p class="empty">No appointments yet.</p>'; return; }
-  rows.forEach((a) => {
-    const d = document.createElement('div'); d.className = 'appt';
-    const b = document.createElement('b'); b.textContent = a.test_name;
-    const s = document.createElement('span'); s.className = 'badge ' + a.status;
-    s.textContent = a.status === 'confirmed' ? 'Confirmed' : 'Booking fee pending';
-    const p = document.createElement('div'); p.textContent = `${a.date} | ${a.slot} | Test fee: ₹${a.amount}`;
-    d.append(b, ' ', s, p);
-    if (a.date_of_birth) {
-      const patient = document.createElement('div');
-      const gender = String(a.gender || '');
-      patient.textContent = `Patient DOB: ${a.date_of_birth}${gender ? ` · ${gender.charAt(0).toUpperCase()}${gender.slice(1)}` : ''}`;
-      d.append(patient);
-    }
-    if (a.booking_fee > 0) {
-      const bookingStatus = document.createElement('div');
-      bookingStatus.textContent = `Booking fee: ₹${a.booking_fee} ${a.booking_payment_status === 'paid' ? 'paid' : 'due'}`;
-      d.append(bookingStatus);
-    }
-    if (a.status !== 'confirmed' && a.booking_payment_status !== 'paid') {
-      d.append(paymentButton(a.id, 'booking_fee', `Pay ₹${a.booking_fee || 99} booking fee`));
-    } else if (a.test_payment_status === 'paid') {
-      const paid = document.createElement('div'); paid.textContent = `Test fee: ₹${a.amount} paid`; d.append(paid);
-    } else if (a.status === 'confirmed') {
-      d.append(paymentButton(a.id, 'test_fee', `Pay test fee ₹${a.amount}`));
-    }
-    box.append(d);
-  });
-}
-
-function paymentButton(appointmentId, paymentType, label) {
-  const button = document.createElement('button');
-  button.className = 'btn sm'; button.type = 'button'; button.textContent = label;
-  button.dataset.appointmentId = appointmentId; button.dataset.paymentType = paymentType;
-  return button;
 }
 
 if (!gate()) {
@@ -178,40 +137,57 @@ if (!gate()) {
         slot: $('slot').value,
       });
       await payForAppointment(order, $('payBtn'));
-    } catch (e) { $('bookErr').textContent = e.message; $('payBtn').disabled = false; loadList().catch(() => {}); }
+    } catch (e) { $('bookErr').textContent = e.message; $('payBtn').disabled = false; }
   };
 
-  document.addEventListener('click', async (e) => {
-    const button = e.target.closest('[data-payment-type]');
-    if (!button) return;
-    button.disabled = true; $('bookErr').textContent = '';
-    try {
-      const order = await api(`/appointments/${button.dataset.appointmentId}/payment`, 'POST', { paymentType: button.dataset.paymentType });
-      await payForAppointment(order, button);
-    } catch (err) { $('bookErr').textContent = err.message; button.disabled = false; }
-  });
-
   init().catch((e) => ($('bookErr').textContent = e.message));
+  handlePaymentReturn();
 }
 
 async function payForAppointment(order, button) {
-  await openPayment(order, async (r) => {
-    try {
+  try {
+    await openPayment(order, async (r) => {
       await api('/payment/verify', 'POST', {
         appointmentId: order.appointmentId,
         paymentRecordId: order.paymentId,
         ...r,
       });
       toast(order.paymentType === 'booking_fee'
-        ? '₹99 booking fee paid. Appointment confirmed.'
+        ? '₹99 booking fee paid. Appointment confirmed. See History for details.'
         : 'Test fee paid. Thank you.');
       if (order.paymentType === 'booking_fee') $('address').value = '';
-      await loadList();
-    } catch (e) { $('bookErr').textContent = e.message; loadList().catch(() => {}); }
-    button.disabled = false;
-  }, (e) => {
+    });
+  } catch (e) {
     $('bookErr').textContent = e.message;
+  } finally {
     button.disabled = false;
-    loadList().catch(() => {});
-  });
+  }
+}
+
+async function handlePaymentReturn() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('payment') !== 'return') return;
+
+  const paymentDetails = {
+    razorpay_payment_id: params.get('razorpay_payment_id'),
+    razorpay_payment_link_id: params.get('razorpay_payment_link_id'),
+    razorpay_payment_link_reference_id: params.get('razorpay_payment_link_reference_id'),
+    razorpay_payment_link_status: params.get('razorpay_payment_link_status'),
+    razorpay_signature: params.get('razorpay_signature'),
+  };
+  history.replaceState(null, '', location.pathname);
+
+  if (Object.values(paymentDetails).some((value) => !value)) {
+    $('bookErr').textContent = 'Razorpay ne payment confirmation details nahi bheje. History mein status check karein.';
+    return;
+  }
+
+  try {
+    const result = await api('/payment/verify-link', 'POST', paymentDetails);
+    toast(result.paymentType === 'booking_fee'
+      ? '₹99 booking fee paid. Appointment confirmed.'
+      : 'Test fee paid. Thank you.');
+  } catch (e) {
+    $('bookErr').textContent = e.message;
+  }
 }

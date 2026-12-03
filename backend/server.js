@@ -6,6 +6,7 @@ const path = require('path');
 const { initDb } = require('./config/db');
 const { apiLimiter } = require('./middleware/rateLimit');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const paymentController = require('./controllers/paymentController');
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -18,6 +19,10 @@ if (isProd && !(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET))
   console.error('Live mode mein Razorpay keys zaroori hain (warna bina payment ke booking confirm ho jayegi)');
   process.exit(1);
 }
+if (isProd && !process.env.RAZORPAY_WEBHOOK_SECRET) {
+  console.error('Production Payment Links ke liye RAZORPAY_WEBHOOK_SECRET set karo.');
+  process.exit(1);
+}
 
 const app = express();
 app.set('trust proxy', 1); // Render/Railway ke peeche sahi IP ke liye
@@ -25,13 +30,18 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-      'script-src': ["'self'", 'https://checkout.razorpay.com'],
-      'frame-src': ["'self'", 'https://*.razorpay.com'],
-      'connect-src': ["'self'", 'https://*.razorpay.com'],
+      'script-src': ["'self'"],
+      'frame-src': ["'self'"],
+      'connect-src': ["'self'"],
       ...(isProd ? {} : { 'upgrade-insecure-requests': null }),
     },
   },
 }));
+
+// Razorpay signs the exact raw bytes, so this endpoint must be registered before express.json().
+app.post('/api/payment/webhook', express.raw({ type: 'application/json', limit: '1mb' }), (req, res, next) => {
+  Promise.resolve(paymentController.webhook(req, res)).catch(next);
+});
 
 // ---- CORS: sirf apne frontend ko allow karo ----
 const allowed = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).filter(Boolean);

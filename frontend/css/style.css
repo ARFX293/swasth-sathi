@@ -50,6 +50,7 @@ h2{font:700 22px var(--hd);margin:28px 0 14px;letter-spacing:-.01em}
 .panel{background:var(--sf);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px}
 .empty{text-align:center;padding:40px 10px;color:var(--mu)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.booking-panel{max-width:640px;margin-left:auto;margin-right:auto}
 .panel label{display:block;font-size:13px;font-weight:700;color:var(--mu);margin-top:12px}
 .panel input,.panel select,.panel textarea,.modal input,.drawer input{width:100%;padding:12px;margin-top:4px;border:1.5px solid var(--bd);border-radius:12px;background:var(--bg);font-size:15px}
 .panel textarea{resize:vertical}

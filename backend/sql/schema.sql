@@ -53,10 +53,16 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_type TEXT NOT NULL DEFAULT 'test_fee';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS reference_id TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_link_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_appt_user ON appointments(user_id);
 CREATE INDEX IF NOT EXISTS idx_pay_appt ON payments(appointment_id);
 CREATE INDEX IF NOT EXISTS idx_pay_appt_type_status ON payments(appointment_id, payment_type, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_reference_id_unique
+  ON payments(reference_id) WHERE reference_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_provider_payment_id_unique
+  ON payments(payment_id) WHERE payment_id IS NOT NULL AND payment_id <> 'demo';
 
 -- Hide the old tests (they stay in the DB, but won't show on the site)
 UPDATE tests SET active = FALSE
