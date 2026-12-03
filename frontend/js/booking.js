@@ -94,12 +94,7 @@ async function init() {
   $('dateOfBirth').max = indiaDateAfter(0);
   const config = await api('/config');
   $('bookingFee').textContent = config.bookingFee;
-  $('payBtn').textContent = `Book and pay ₹${config.bookingFee}`;
-  if (config.demo) {
-    const notice = $('paymentModeNotice');
-    notice.textContent = 'Demo mode: payments are simulated here. Real charges require live Razorpay keys.';
-    notice.hidden = false;
-  }
+  $('payBtn').textContent = 'Book and show UPI QR ₹' + config.bookingFee;
   TESTS = await api('/tests');
   $('test').replaceChildren(...TESTS.map((t) => new Option(`${t.name} – ₹${t.price}`, t.id)));
   $('test').onchange = showInfo;
@@ -136,58 +131,13 @@ if (!gate()) {
         date: appointmentDate,
         slot: $('slot').value,
       });
-      await payForAppointment(order, $('payBtn'));
+      showUpiPayment({ amount: order.bookingFee, label: 'Booking fee', appointmentId: order.appointmentId });
+      toast('Appointment saved. Payment awaits manual confirmation.');
+      $('payBtn').textContent = 'Booking saved — see History';
     } catch (e) { $('bookErr').textContent = e.message; $('payBtn').disabled = false; }
   };
 
   init().catch((e) => ($('bookErr').textContent = e.message));
-  handlePaymentReturn();
+
 }
 
-async function payForAppointment(order, button) {
-  try {
-    await openPayment(order, async (r) => {
-      await api('/payment/verify', 'POST', {
-        appointmentId: order.appointmentId,
-        paymentRecordId: order.paymentId,
-        ...r,
-      });
-      toast(order.paymentType === 'booking_fee'
-        ? '₹99 booking fee paid. Appointment confirmed. See History for details.'
-        : 'Test fee paid. Thank you.');
-      if (order.paymentType === 'booking_fee') $('address').value = '';
-    });
-  } catch (e) {
-    $('bookErr').textContent = e.message;
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function handlePaymentReturn() {
-  const params = new URLSearchParams(location.search);
-  if (params.get('payment') !== 'return') return;
-
-  const paymentDetails = {
-    razorpay_payment_id: params.get('razorpay_payment_id'),
-    razorpay_payment_link_id: params.get('razorpay_payment_link_id'),
-    razorpay_payment_link_reference_id: params.get('razorpay_payment_link_reference_id'),
-    razorpay_payment_link_status: params.get('razorpay_payment_link_status'),
-    razorpay_signature: params.get('razorpay_signature'),
-  };
-  history.replaceState(null, '', location.pathname);
-
-  if (Object.values(paymentDetails).some((value) => !value)) {
-    $('bookErr').textContent = 'Razorpay ne payment confirmation details nahi bheje. History mein status check karein.';
-    return;
-  }
-
-  try {
-    const result = await api('/payment/verify-link', 'POST', paymentDetails);
-    toast(result.paymentType === 'booking_fee'
-      ? '₹99 booking fee paid. Appointment confirmed.'
-      : 'Test fee paid. Thank you.');
-  } catch (e) {
-    $('bookErr').textContent = e.message;
-  }
-}

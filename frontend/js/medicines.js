@@ -39,7 +39,7 @@ $('checkout').onclick = function () {
   var err = $('medErr'); err.textContent = '';
   if (!Object.keys(cart).length) { err.textContent = 'Please add at least one item.'; return; }
   if (!$('maddress').value.trim()) { err.textContent = 'Please enter your delivery address.'; return; }
-  // TODO: connect to your payment/order flow (same Razorpay logic as payment.js, with an order API for medicines).
-  alert('Order flow not connected yet. Hook this up to your backend and Razorpay.');
+  // TODO: connect medicine checkout to a supported order and payment flow.
+  alert('Medicine ordering is not available yet.');
 };
 renderProducts(); renderCart();

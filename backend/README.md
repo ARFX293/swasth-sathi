@@ -15,10 +15,8 @@
 | POST | /api/forgot-password, /api/reset-password | Nahi |
 | GET | /api/me | Haan |
 | GET / POST | /api/appointments | Haan |
-| POST | /api/appointments/:id/payment | Haan |
-| POST | /api/payment/verify | Haan |
-| POST | /api/payment/verify-link | Haan |
-| POST | /api/payment/webhook | Razorpay only |
+| GET | /api/staff/appointments | Staff only |
+| POST | /api/staff/appointments/:id/approve | Staff only |
 | GET | /api/whatsapp | Haan |
 
 ## Render par deploy
@@ -31,11 +29,12 @@
 ## Render Docker deployment
 - Repo root par `Dockerfile` hai. Render par **New → Web Service** chuno, repo connect karo, aur **Language = Docker** select karo. Root Directory blank chhodo, Dockerfile Path `Dockerfile` rakho, aur custom Build/Start command mat do.
 - Web service frontend ko bhi serve karega, isliye site aur `/api` same Render URL par chalenge. Health check path `/health` set kar sakte ho.
-- Render Environment mein `DATABASE_URL`, `JWT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `FRONTEND_URL`, `RESEND_API_KEY`, `PASSWORD_RESET_FROM`, aur `PASSWORD_RESET_URL` set karo. `FRONTEND_URL` aur `PASSWORD_RESET_URL` ko apne Render service URL par set karo; password reset URL HTTPS hona chahiye.
-- Razorpay Dashboard ke same mode (Test ya Live) mein webhook banao: URL `https://<your-render-service>/api/payment/webhook`, event `payment_link.paid`. Dashboard mein jo webhook secret set karo, wahi `RAZORPAY_WEBHOOK_SECRET` ke roop mein Render Environment mein daalo. Production server is secret ke bina start nahi hoga.
+- Render Environment mein DATABASE_URL, JWT_SECRET, FRONTEND_URL, RESEND_API_KEY, PASSWORD_RESET_FROM, PASSWORD_RESET_URL, and WHATSAPP_NUMBER set karo. FRONTEND_URL and PASSWORD_RESET_URL ko apne Render service URL par set karo; password reset URL HTTPS hona chahiye.
+
+- Staff page: open /staff.html after signing into a staff account. The backend connects to Neon with DATABASE_URL; do not place that connection string in frontend code.
+- To grant staff access, create the person account, then run this in Neon SQL Editor using the account email: UPDATE users SET is_staff = TRUE WHERE email = 'staff@yourdomain.com'; Only an account marked is_staff can open staff data.
+- Staff approval records the UPI transaction reference, staff account, and time. Staff must check the business UPI account before approving.
 
 ## Blood test payments
-- Appointment confirm karne ke liye fixed ₹99 booking fee pehle pay hoti hai.
-- Test package ki listed fee appointment confirm hone ke baad alag se pay hoti hai.
-- Local development without Razorpay keys uses simulated demo payments; production requires Razorpay API keys and the webhook secret.
-- Each booking gets a unique Razorpay Payment Link with its own reference ID. The signed return callback gives immediate confirmation, and the `payment_link.paid` webhook updates the appointment even if the customer doesn't return to the site.
+- Booking form appointment save karke frontend/assets/upi.jpeg UPI QR image dikhata hai.
+- QR payments app se automatically verify nahi hote. Clinic payment manually check karega; tab tak appointment pending rahega.

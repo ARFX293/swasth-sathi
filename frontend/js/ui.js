@@ -122,7 +122,7 @@ document.addEventListener('click', (e) => {
   if (D.auth) return authModal(D.auth, window._after);
   const a = D.act;
   if (a === 'login') authModal('in');
-  else if (a === 'logout') { clearToken(); U.user = null; renderShell(); toast('Logged out'); if (['orders', 'appointment'].includes(PAGE)) setTimeout(() => location.reload(), 400); }
+  else if (a === 'logout') { clearToken(); U.user = null; renderShell(); toast('Logged out'); if (['orders', 'appointment', 'staff'].includes(PAGE)) setTimeout(() => location.reload(), 400); }
   else if (a === 'cart') cartView();
   else if (a === 'place') placeOrder();
   else if (a === 'close' && (e.target === t || t.tagName === 'BUTTON')) layer('');

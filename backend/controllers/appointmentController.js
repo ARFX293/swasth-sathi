@@ -1,42 +1,6 @@
 const { pool } = require('../config/db');
 const { BOOKING_FEE_RUPEES } = require('../config/pricing');
 const { SLOTS, clean, isValidDate, isValidDateOfBirth } = require('../utils/validators');
-const { createPaymentLink, generateReferenceId, isDemo } = require('./paymentController');
-
-function paymentResponse(appointmentId, payment, paymentType) {
-  return {
-    appointmentId,
-    paymentId: payment.id,
-    paymentType,
-    orderId: payment.order_id,
-    amount: payment.amount * 100,
-    checkoutUrl: payment.payment_link_url,
-    demo: isDemo(),
-  };
-}
-
-async function createLinkedPaymentRecord(appointmentId, paymentType, amount) {
-  const referenceId = generateReferenceId();
-  const payment = (await pool.query(
-    `INSERT INTO payments(appointment_id,payment_type,order_id,amount,reference_id,status)
-     VALUES($1,$2,$3,$4,$5,'creating')
-     RETURNING id,order_id,amount,reference_id,payment_type`,
-    [appointmentId, paymentType, `pending_${referenceId}`, amount, referenceId])).rows[0];
-
-  try {
-    const link = await createPaymentLink(amount, referenceId, paymentType);
-    return (await pool.query(
-      `UPDATE payments
-       SET order_id=$1,payment_link_url=$2,status='created'
-       WHERE id=$3
-       RETURNING id,order_id,amount,reference_id,payment_type,payment_link_url`,
-      [link.id, link.short_url || null, payment.id])).rows[0];
-  } catch (error) {
-    await pool.query("UPDATE payments SET status='failed' WHERE id=$1 AND status='creating'", [payment.id]);
-    throw error;
-  }
-}
-
 exports.list = async (req, res) => {
   const { rows } = await pool.query(
     `SELECT a.id, a.test_name, to_char(a.date_of_birth,'YYYY-MM-DD') AS date_of_birth,
@@ -81,45 +45,6 @@ exports.create = async (req, res) => {
     appointmentId = a.rows[0].id;
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-  const payment = await createLinkedPaymentRecord(appointmentId, 'booking_fee', BOOKING_FEE_RUPEES);
-  res.status(201).json(paymentResponse(appointmentId, payment, 'booking_fee'));
+  res.status(201).json({ appointmentId, bookingFee: BOOKING_FEE_RUPEES, status: 'pending_payment' });
 };
 
-exports.createPayment = async (req, res) => {
-  const appointmentId = Number(req.params.id);
-  const paymentType = req.body.paymentType;
-  if (!Number.isInteger(appointmentId) || appointmentId < 1) return res.status(400).json({ error: 'Sahi appointment chuno' });
-  if (!['booking_fee', 'test_fee'].includes(paymentType)) return res.status(400).json({ error: 'Sahi payment type chuno' });
-
-  const appointment = (await pool.query(
-    'SELECT id, amount, status FROM appointments WHERE id=$1 AND user_id=$2',
-    [appointmentId, req.user.id])).rows[0];
-  if (!appointment) return res.status(404).json({ error: 'Appointment nahi mila' });
-
-  let amount;
-  if (paymentType === 'booking_fee') {
-    if (appointment.status === 'confirmed') return res.status(409).json({ error: 'Booking fee pehle hi pay ho chuki hai' });
-    const paid = await pool.query(
-      `SELECT id FROM payments WHERE appointment_id=$1 AND payment_type='booking_fee' AND status='paid' LIMIT 1`,
-      [appointmentId]);
-    if (paid.rows.length) return res.status(409).json({ error: 'Booking fee pehle hi pay ho chuki hai' });
-    amount = BOOKING_FEE_RUPEES;
-  } else {
-    if (appointment.status !== 'confirmed') return res.status(409).json({ error: 'Pehle ₹99 booking fee pay karein' });
-    const paid = await pool.query(
-      `SELECT id FROM payments WHERE appointment_id=$1 AND payment_type='test_fee' AND status='paid' LIMIT 1`,
-      [appointmentId]);
-    if (paid.rows.length) return res.status(409).json({ error: 'Test fee pehle hi pay ho chuki hai' });
-    amount = appointment.amount;
-  }
-
-  // Reuse a pending link after a cancelled checkout instead of creating duplicate charges.
-  const pending = (await pool.query(
-    `SELECT id,order_id,amount,reference_id,payment_link_url FROM payments
-     WHERE appointment_id=$1 AND payment_type=$2 AND status='created' AND payment_link_url IS NOT NULL
-     ORDER BY id DESC LIMIT 1`, [appointmentId, paymentType])).rows[0];
-  if (pending) return res.json(paymentResponse(appointmentId, pending, paymentType));
-
-  const payment = await createLinkedPaymentRecord(appointmentId, paymentType, amount);
-  res.status(201).json(paymentResponse(appointmentId, payment, paymentType));
-};

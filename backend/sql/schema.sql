@@ -4,7 +4,10 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT UNIQUE NOT NULL,
   phone TEXT,
   password TEXT NOT NULL,
+  is_staff BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW());
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_staff BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -40,6 +43,8 @@ CREATE TABLE IF NOT EXISTS appointments (
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS booking_fee INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS date_of_birth DATE;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS gender TEXT;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS approved_by INTEGER REFERENCES users(id);
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS payments (
   id SERIAL PRIMARY KEY,
@@ -53,16 +58,18 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_type TEXT NOT NULL DEFAULT 'test_fee';
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS reference_id TEXT;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_link_url TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_method TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS transaction_reference TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS verified_by INTEGER REFERENCES users(id);
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_appt_user ON appointments(user_id);
 CREATE INDEX IF NOT EXISTS idx_pay_appt ON payments(appointment_id);
 CREATE INDEX IF NOT EXISTS idx_pay_appt_type_status ON payments(appointment_id, payment_type, status);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_reference_id_unique
-  ON payments(reference_id) WHERE reference_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_provider_payment_id_unique
   ON payments(payment_id) WHERE payment_id IS NOT NULL AND payment_id <> 'demo';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_transaction_reference_unique
+  ON payments(transaction_reference) WHERE transaction_reference IS NOT NULL;
 
 -- Hide the old tests (they stay in the DB, but won't show on the site)
 UPDATE tests SET active = FALSE

@@ -18,9 +18,8 @@
     <main id="main">
         <h2>Book a blood test</h2>
         <section class="panel booking-panel"><b>Blood sample appointment</b>
-                <p class="mu" style="margin:2px 0 0">Enter the patient details and choose a test and slot. Appointments must be booked at least 3 days ahead. Pay the fixed booking fee of <b>₹<span id="bookingFee">99</span></b> to confirm. Pay the test price separately after booking.</p>
+                <p class="mu" style="margin:2px 0 0">Enter the patient details and choose a test and slot. Appointments must be booked at least 3 days ahead. After submitting, scan the UPI QR to pay the booking fee of <b>₹<span id="bookingFee">99</span></b>. The appointment stays pending until the payment is checked.</p>
                 <p class="note">The ₹99 booking fee is non-refundable if you cancel or miss your appointment. If we cancel or cannot provide the collection, you can choose a refund of the booking fee or a replacement slot. <a href="refund.html">Read the Refund &amp; Cancellation Policy</a>.</p>
-                <p id="paymentModeNotice" class="note" hidden></p>
                 <label for="test">Test</label><select id="test"></select>
                 <label for="dateOfBirth">Patient date of birth</label><input id="dateOfBirth" type="date" required>
                 <label for="gender">Patient gender</label><select id="gender" required>
@@ -39,14 +38,14 @@
                     <option>8:00 AM – 11:00 AM</option>
                     <option>3:00 PM – 8:00 PM</option>
                 </select>
-                <div id="bookErr" class="err"></div><button class="btn block" id="payBtn">Book and pay ₹99</button>
+                <div id="bookErr" class="err"></div><button class="btn block" id="payBtn">Book and show UPI QR ₹99</button>
         </section>
     </main>
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
     <script src="js/data.js"></script>
     <script src="js/ui.js"></script>
-    <script src="js/payment.js"></script>
+    <script src="js/upi-payment.js"></script>
     <script src="js/booking.js"></script>
 </body>
 

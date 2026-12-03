@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Staff Appointments – SWASTH SATHI</title>
+  <link rel="icon" href="assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="staff">
+  <main>
+    <section class="staff-heading">
+      <div>
+        <p class="staff-eyebrow">SWASTH SATHI · STAFF</p>
+        <h1>Appointments</h1>
+        <p>Review bookings and confirm the booking fee after checking the UPI payment in your account.</p>
+      </div>
+      <div id="staffIdentity" class="staff-identity"></div>
+    </section>
+
+    <div id="staffMessage" class="staff-message" role="status" aria-live="polite">Sign in with an approved staff account to continue.</div>
+    <section id="staffDashboard" hidden>
+      <div class="staff-toolbar">
+        <div>
+          <label for="staffFilter">Show</label>
+          <select id="staffFilter">
+            <option value="pending">Needs review</option>
+            <option value="all">All appointments</option>
+            <option value="confirmed">Confirmed</option>
+          </select>
+        </div>
+        <button type="button" class="btn alt sm" id="refreshStaff">Refresh</button>
+      </div>
+      <div id="staffAppointments" class="staff-appointments"></div>
+    </section>
+  </main>
+
+  <dialog id="staffApproveDialog" class="staff-dialog">
+    <form id="staffApproveForm" class="staff-dialog-panel">
+      <h2>Confirm booking fee</h2>
+      <p id="staffApproveSummary" class="mu"></p>
+      <label for="upiTransactionReference">UPI transaction reference</label>
+      <input id="upiTransactionReference" name="transactionReference" type="text" minlength="4" maxlength="80"
+        pattern="[A-Za-z0-9_-]{4,80}" autocomplete="off" required>
+      <label class="staff-confirm-check">
+        <input id="staffPaymentChecked" type="checkbox" required>
+        <span id="staffPaymentCheckText">I checked our UPI account and confirmed the payment was received.</span>
+      </label>
+      <p class="staff-dialog-note">Only approve after the payment appears in the business account. This action confirms the appointment and records the staff account and transaction reference.</p>
+      <div class="staff-dialog-actions">
+        <button type="button" class="btn alt" id="cancelStaffApproval">Cancel</button>
+        <button type="submit" class="btn" id="confirmStaffApproval">Confirm payment &amp; approve</button>
+      </div>
+      <div id="staffApproveError" class="err" role="alert"></div>
+    </form>
+  </dialog>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>
