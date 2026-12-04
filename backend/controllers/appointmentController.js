@@ -27,7 +27,7 @@ exports.create = async (req, res) => {
   if (!['female', 'male', 'other', 'prefer not to say'].includes(gender))
     return res.status(400).json({ error: 'Select a valid gender option.' });
   if (address.length < 10) return res.status(400).json({ error: 'Poora address daalo' });
-  if (!isValidDate(date)) return res.status(400).json({ error: 'Choose a valid appointment date at least 3 days ahead and within 60 days.' });
+  if (!isValidDate(date)) return res.status(400).json({ error: 'Choose an appointment date from today through the next 15 days.' });
   if (!SLOTS.includes(slot)) return res.status(400).json({ error: 'Sahi time slot chuno' });
 
   // The test price is always read from the database; only the fixed booking fee is charged now.

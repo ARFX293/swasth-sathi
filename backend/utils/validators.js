@@ -27,11 +27,11 @@ function isCalendarDate(d) {
   return !isNaN(date) && date.toISOString().slice(0, 10) === d;
 }
 
-// Appointment date must be 3 to 60 days from today in India.
+// Appointment date can be today through 15 days ahead in India.
 function isValidDate(d) {
   if (!isCalendarDate(d)) return false;
   const today = indiaDateString();
-  return d >= addDays(today, 3) && d <= addDays(today, 60);
+  return d >= today && d <= addDays(today, 15);
 }
 
 function isValidDateOfBirth(d) {

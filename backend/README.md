@@ -1,4 +1,4 @@
-# Swasth Sathi – Backend (Node.js + Express + PostgreSQL)
+# Swasth Sathi Collection Center – Backend (Node.js + Express + PostgreSQL)
 
 ## Local par chalana
 1. `npm install`

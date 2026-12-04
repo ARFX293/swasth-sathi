@@ -11,7 +11,7 @@ async function startChat() {
       return toast('Chat is not available right now');
     }
 
-    const msg = encodeURIComponent('HELLO SWASTH SATHI');
+    const msg = encodeURIComponent('HELLO SWASTH SATHI COLLECTION CENTER');
     const url = `https://wa.me/${number}?text=${msg}`;
 
     if (whatsappWindow) {

@@ -39,7 +39,7 @@ function indiaDateYearsAgo(years) {
 
 function fillAppointmentDates() {
   const select = $('date');
-  for (let daysAhead = 3; daysAhead <= 60; daysAhead++) {
+  for (let daysAhead = 0; daysAhead <= 15; daysAhead++) {
     const value = indiaDateAfter(daysAhead);
     const label = new Intl.DateTimeFormat('en-IN', {
       timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
@@ -112,8 +112,8 @@ if (!gate()) {
       return;
     }
     const appointmentDate = $('date').value;
-    if (!appointmentDate || appointmentDate < indiaDateAfter(3) || appointmentDate > indiaDateAfter(60)) {
-      $('bookErr').textContent = 'Choose an appointment date at least 3 days from today and within the next 60 days.';
+    if (!appointmentDate || appointmentDate < indiaDateAfter(0) || appointmentDate > indiaDateAfter(15)) {
+      $('bookErr').textContent = 'Choose an appointment date from today through the next 15 days.';
       $('payBtn').disabled = false;
       return;
     }

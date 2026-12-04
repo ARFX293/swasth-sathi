@@ -19,8 +19,8 @@ const cart = {
 const cartCount = () => Object.values(cart.get()).reduce((a, b) => a + b, 0);
 const cartTotal = () => Object.entries(cart.get()).reduce((t, [id, q]) => t + P[id].p * q, 0);
 
-document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><a class="brand" href="index.html"><img alt="" src="assets/logo.jpg">SWASTH SATHI</a><nav id="nav">${NV.map((n) => `<a href="${n[3]}" class="${PAGE === n[0] ? 'on' : ''}">${n[1]}</a>`).join('')}</nav><span id="auth"></span></div></header>`);
-document.body.insertAdjacentHTML('beforeend', `<footer class="foot"><b>SWASTH SATHI</b><span>Health · Care · Trust</span><span class="links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><a href="refund.html">Refund Policy</a></span><span>Not a substitute for professional medical advice.</span></footer><nav id="tabs">${NV.map((n) => `<a href="${n[3]}" class="${PAGE === n[0] ? 'on' : ''}"><span>${n[2]}</span>${n[1]}</a>`).join('')}</nav><div id="layer"></div><div id="fabbox"></div>`);
+document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><a class="brand" href="index.html"><img alt="" src="assets/logo.jpg">SWASTH SATHI COLLECTION CENTER</a><nav id="nav">${NV.map((n) => `<a href="${n[3]}" class="${PAGE === n[0] ? 'on' : ''}">${n[1]}</a>`).join('')}</nav><span id="auth"></span></div></header>`);
+document.body.insertAdjacentHTML('beforeend', `<footer class="foot"><b>SWASTH SATHI COLLECTION CENTER</b><span>Health · Care · Trust</span><span class="links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><a href="refund.html">Refund Policy</a></span><span>Not a substitute for professional medical advice.</span></footer><nav id="tabs">${NV.map((n) => `<a href="${n[3]}" class="${PAGE === n[0] ? 'on' : ''}"><span>${n[2]}</span>${n[1]}</a>`).join('')}</nav><div id="layer"></div><div id="fabbox"></div>`);
 
 function renderShell() {
   $('auth').innerHTML = U.user ? `<button class="btn alt sm" data-act="logout">Hi, ${esc(U.user.name.split(' ')[0])} · Log out</button>` : `<button class="btn sm" data-act="login">Log in</button>`;

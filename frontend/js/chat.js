@@ -7,7 +7,7 @@
     const btn = $('wa');
     btn.classList.remove('hide');
     btn.onclick = () => {
-      const msg = encodeURIComponent('Namaste Swasth Sathi, mujhe doctor se baat karni hai.');
+      const msg = encodeURIComponent('Namaste Swasth Sathi Collection Center, mujhe doctor se baat karni hai.');
       window.open(`https://wa.me/${number}?text=${msg}`, '_blank', 'noopener');
     };
   } catch { /* login nahi hai to button hidden hi rahega */ }

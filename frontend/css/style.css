@@ -144,3 +144,4 @@ h2{font:700 22px var(--hd);margin:28px 0 14px;letter-spacing:-.01em}
 .staff-dialog-note{margin:0;padding:10px 12px;border-radius:12px;background:#fff6e8;color:#74521c;font-size:13px}
 .staff-dialog-actions{display:flex;justify-content:end;gap:10px;margin-top:6px}
 @media(max-width:640px){.staff-heading{display:block;padding:20px}.staff-identity{text-align:left;margin-top:14px}.staff-card-grid{grid-template-columns:1fr}.staff-card-top{align-items:center}.staff-toolbar{align-items:end}.staff-dialog-actions{flex-direction:column-reverse}.staff-dialog-actions .btn{width:100%}}
+@media(max-width:760px){.bar{gap:8px}.brand{font-size:14px;line-height:1.12;max-width:calc(100vw - 150px)}.brand img{width:32px;height:32px;flex:0 0 32px}#auth .btn{font-size:11px;padding:6px 8px}}

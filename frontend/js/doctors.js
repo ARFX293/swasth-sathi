@@ -10,7 +10,7 @@ async function startChat() {
       return toast('Chat is not available right now');
     }
 
-    const msg = encodeURIComponent(`Namaste SWASTH SATHI, I would like to talk to swasth sathi.`);
+    const msg = encodeURIComponent('Namaste, I would like to talk to a doctor at Swasth Sathi Collection Center.');
     
     // 2. Redirect the already-opened tab to WhatsApp
     if (whatsappWindow) {

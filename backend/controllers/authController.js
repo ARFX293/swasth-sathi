@@ -79,8 +79,8 @@ exports.forgotPassword = async (req, res) => {
       body: JSON.stringify({
         from: sender,
         to: [email],
-        subject: 'Reset your Swasth Sathi password',
-        html: `<p>We received a request to reset your Swasth Sathi password.</p><p><a href="${resetUrl.href}">Choose a new password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request it, you can ignore this email.</p>`,
+        subject: 'Reset your Swasth Sathi Collection Center password',
+        html: `<p>We received a request to reset your Swasth Sathi Collection Center password.</p><p><a href="${resetUrl.href}">Choose a new password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request it, you can ignore this email.</p>`,
       }),
     });
     if (!emailResponse.ok) throw new Error(`Email provider returned HTTP ${emailResponse.status}`);
